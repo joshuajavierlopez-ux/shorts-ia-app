@@ -7,79 +7,218 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Shorts IA" />
   <link rel="manifest" href="./manifest.json" />
-  <title>Estudio Shorts IA · Móvil</title>
+  <title>Estudio Shorts IA</title>
   <style>
-    :root { --bg:#0f1117; --card:#181c26; --line:#2a3142; --txt:#f3f4f6; --mut:#9ca3af; --acc:#6366f1; --ok:#10b981; --warn:#f59e0b; --err:#ef4444; }
-    * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
-    body { margin:0; background:var(--bg); color:var(--txt); padding:16px 16px 40px; max-width:520px; margin-inline:auto; }
-    header { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
-    h1 { font-size:19px; margin:0; }
-    .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:14px; }
-    label { display:block; font-size:12px; color:var(--mut); margin-bottom:5px; }
-    input, select, textarea { width:100%; background:#0d1017; color:var(--txt); border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-size:15px; margin-bottom:10px; }
-    textarea { min-height:92px; resize:vertical; }
-    button { width:100%; border:0; border-radius:10px; padding:12px; font-size:15px; font-weight:600; cursor:pointer; color:#fff; background:var(--acc); }
-    button.sec { background:#262d3d; width:auto; padding:8px 12px; font-size:13px; }
-    button:disabled { opacity:.55; }
-    .row { display:flex; gap:8px; align-items:center; }
-    .run { border-top:1px solid var(--line); padding:10px 0; display:flex; justify-content:space-between; align-items:center; gap:8px; }
-    .run:first-child { border-top:0; padding-top:2px; }
-    .badge { font-size:11px; padding:3px 8px; border-radius:999px; font-weight:600; }
-    .ok { background:rgba(16,185,129,.18); color:#34d399; }
-    .prog { background:rgba(245,158,11,.18); color:#fbbf24; }
-    .fail { background:rgba(239,68,68,.18); color:#f87171; }
-    .msg { font-size:13px; color:var(--mut); margin-top:8px; }
-    a.dl { color:#93c5fd; font-size:13px; text-decoration:none; font-weight:600; }
-    details summary { cursor:pointer; font-size:13px; color:var(--mut); }
+    :root {
+      --bg: #181614;
+      --bg-grad: radial-gradient(950px 580px at 14% 0%, rgba(217,119,87,.14), transparent 62%),
+                 radial-gradient(820px 540px at 92% 100%, rgba(230,142,110,.09), transparent 62%);
+      --card: #221F1C;
+      --card-hi: #2A2622;
+      --line: #36302B;
+      --txt: #F5EFEA;
+      --mut: #A89F96;
+      --accent: #D97757;
+      --accent-hi: #EA8E6E;
+      --accent-soft: rgba(217,119,87,.18);
+      --ok: #34D399;
+      --warn: #FBBF24;
+      --err: #F87171;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; background: var(--bg); background-image: var(--bg-grad); background-attachment: fixed;
+      color: var(--txt); padding: 14px 14px 92px; max-width: 540px; margin-inline: auto; min-height: 100vh;
+    }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 8px; }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+    h1 { font-size: 18px; margin: 0; font-weight: 700; letter-spacing: -.2px; }
+    .sub { font-size: 11px; color: var(--mut); }
+    .btn-mini {
+      background: var(--card-hi); color: var(--txt); border: 1px solid var(--line);
+      border-radius: 10px; padding: 7px 11px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .btn-mini:active { transform: scale(.96); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+      padding: 14px; margin-bottom: 12px;
+    }
+    label { display: block; font-size: 12px; color: var(--mut); margin-bottom: 6px; font-weight: 600; }
+    input, select, textarea {
+      width: 100%; background: #141210; color: var(--txt); border: 1px solid var(--line);
+      border-radius: 10px; padding: 11px 12px; font-size: 15px; margin-bottom: 10px;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    textarea { min-height: 98px; resize: vertical; line-height: 1.4; }
+    .btn-primary {
+      width: 100%; border: 0; border-radius: 12px; padding: 13px; font-size: 15px; font-weight: 700;
+      cursor: pointer; color: #1D120D; background: var(--accent);
+      box-shadow: 0 4px 16px rgba(217,119,87,.32);
+    }
+    .btn-primary:active { transform: scale(.98); }
+    .btn-primary:disabled { opacity: .55; }
+    .btn-sec {
+      width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 11px;
+      font-size: 14px; font-weight: 600; cursor: pointer; color: var(--txt); background: var(--card-hi);
+    }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .styles-list { display: grid; gap: 8px; margin-bottom: 12px; max-height: 250px; overflow-y: auto; padding-right: 2px; }
+    .style-item {
+      background: #1B1816; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
+      cursor: pointer; transition: .15s;
+    }
+    .style-item.selected {
+      border-color: var(--accent); background: var(--accent-soft);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+    .style-title { font-size: 13px; font-weight: 700; color: var(--txt); }
+    .style-desc { font-size: 11px; color: var(--mut); margin-top: 2px; }
+    .draft-card {
+      background: #1B1816; border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px;
+    }
+    .draft-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .draft-title { font-size: 14px; font-weight: 700; }
+    .draft-meta { font-size: 11px; color: var(--accent-hi); margin: 3px 0 6px; }
+    .draft-prompt { font-size: 12px; color: var(--mut); line-height: 1.35; margin-bottom: 10px; }
+    .run-item {
+      border-top: 1px solid var(--line); padding: 11px 0; display: flex;
+      justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .run-item:first-child { border-top: 0; padding-top: 2px; }
+    .badge { font-size: 11px; padding: 3px 8px; border-radius: 999px; font-weight: 700; }
+    .b-ok { background: rgba(52,211,153,.16); color: var(--ok); }
+    .b-prog { background: rgba(251,191,36,.16); color: var(--warn); }
+    .b-fail { background: rgba(248,113,113,.16); color: var(--err); }
+    .msg { font-size: 12px; color: var(--mut); margin-top: 8px; min-height: 16px; }
+    a.dl { color: var(--accent-hi); font-size: 13px; text-decoration: none; font-weight: 700; }
+    .tabbar {
+      position: fixed; bottom: 0; left: 0; right: 0; background: rgba(24,22,20,.95);
+      backdrop-filter: blur(12px); border-top: 1px solid var(--line);
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); max-width: 540px; margin-inline: auto;
+    }
+    .tab {
+      background: transparent; border: 0; color: var(--mut); padding: 8px 4px; border-radius: 10px;
+      font-size: 11px; font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    }
+    .tab.active { background: var(--accent); color: #1D120D; box-shadow: 0 3px 12px rgba(217,119,87,.32); }
+    .tab span.ico { font-size: 16px; line-height: 1; }
   </style>
 </head>
 <body>
   <header>
-    <h1>🎬 Shorts IA · Móvil</h1>
-    <button class="sec" onclick="location.href=location.pathname+'?v='+Date.now()">↻ Actualizar</button>
+    <div class="brand">
+      <div class="dot"></div>
+      <div>
+        <h1>Estudio Shorts IA</h1>
+        <div class="sub">Nube · Sincronizado con tu PC</div>
+      </div>
+    </div>
+    <button class="btn-mini" onclick="location.href=location.pathname+'?v='+Date.now()">↻ Actualizar</button>
   </header>
 
-  <div class="card">
-    <details id="cfgBox">
-      <summary>⚙️ Configuración de GitHub (se guarda solo en tu celular)</summary>
-      <div style="margin-top:10px;">
-        <label>Repositorio (usuario/repo)</label>
-        <input id="repo" placeholder="joshuajavierlopez-ux/mi-estudio-shorts" />
-        <label>GitHub Personal Access Token (repo + workflow)</label>
-        <input id="token" type="password" placeholder="ghp_..." />
-        <button class="sec" style="width:100%;" onclick="saveCfg()">Guardar conexión</button>
+  <!-- TAB 1: ESTUDIO -->
+  <section id="tab-studio" class="panel active">
+    <div class="card">
+      <label>Motor de render</label>
+      <div id="stylesList" class="styles-list"></div>
+
+      <label>Título (opcional, para guardar borrador)</label>
+      <input id="draftTitle" placeholder="Ej: Por qué el cielo es azul" />
+
+      <label>Idea / Prompt del Short</label>
+      <textarea id="prompt" placeholder="Describe tu idea o guion..."></textarea>
+
+      <div class="row" style="margin-bottom:10px;">
+        <button id="sendBtn" class="btn-primary" onclick="sendRender()">🚀 Renderizar en Nube</button>
       </div>
-    </details>
-  </div>
-
-  <div class="card">
-    <label>Motor de render</label>
-    <select id="style">
-      <option value="7" selected>Motor 7 · Explicativo SVG (Recomendado)</option>
-      <option value="1">Motor 1</option>
-      <option value="2">Motor 2</option>
-      <option value="3">Motor 3</option>
-      <option value="4">Motor 4</option>
-      <option value="5">Motor 5</option>
-      <option value="6">Motor 6</option>
-    </select>
-    <label>Idea / Prompt del Short</label>
-    <textarea id="prompt" placeholder="Ej: Por qué el cielo es azul explicado en 30 segundos..."></textarea>
-    <button id="sendBtn" onclick="sendRender()">🚀 Renderizar en la Nube</button>
-    <div id="statusMsg" class="msg"></div>
-  </div>
-
-  <div class="card">
-    <div class="row" style="justify-content:space-between;margin-bottom:8px;">
-      <strong style="font-size:14px;">Últimos renders en GitHub</strong>
-      <button class="sec" onclick="loadRuns()">Refrescar</button>
+      <button class="btn-sec" onclick="saveCurrentAsDraft()">💾 Guardar en Borradores (Sync PC)</button>
+      <div id="statusMsg" class="msg"></div>
     </div>
-    <div id="runsList" class="msg">Configura tu token arriba para ver tus renders.</div>
-  </div>
+  </section>
+
+  <!-- TAB 2: BORRADORES -->
+  <section id="tab-drafts" class="panel">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+        <strong style="font-size:14px;">📝 Borradores (PC ↔ Celular)</strong>
+        <button class="btn-mini" onclick="loadDrafts()">↻ Sync</button>
+      </div>
+      <div id="draftsList" class="msg">Cargando borradores desde GitHub...</div>
+    </div>
+  </section>
+
+  <!-- TAB 3: NUBE / RENDERS -->
+  <section id="tab-runs" class="panel">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+        <strong style="font-size:14px;">☁️ Renders en GitHub Actions</strong>
+        <button class="btn-mini" onclick="loadRuns()">↻ Refrescar</button>
+      </div>
+      <div id="runsList" class="msg">Configura tu token en Ajustes para ver tus renders.</div>
+    </div>
+  </section>
+
+  <!-- TAB 4: AJUSTES -->
+  <section id="tab-cfg" class="panel">
+    <div class="card">
+      <strong style="font-size:14px;display:block;margin-bottom:10px;">⚙️ Conexión con tu Estudio</strong>
+      <label>Repositorio privado (usuario/repo)</label>
+      <input id="repo" placeholder="joshuajavierlopez-ux/mi-estudio-shorts" />
+      <label>GitHub Token (se guarda solo en este celular)</label>
+      <input id="token" type="password" placeholder="ghp_..." />
+      <button class="btn-primary" onclick="saveCfg()">Guardar conexión</button>
+      <div id="cfgMsg" class="msg">Los pedidos hechos aquí se quedan en la nube para bajarlos en tu celular (no se descargan en tu PC).</div>
+    </div>
+  </section>
+
+  <nav class="tabbar">
+    <button class="tab active" data-t="studio" onclick="switchTab('studio', this)"><span class="ico">🎬</span>Estudio</button>
+    <button class="tab" data-t="drafts" onclick="switchTab('drafts', this)"><span class="ico">📝</span>Borradores</button>
+    <button class="tab" data-t="runs" onclick="switchTab('runs', this)"><span class="ico">☁️</span>Renders</button>
+    <button class="tab" data-t="cfg" onclick="switchTab('cfg', this)"><span class="ico">⚙️</span>Ajustes</button>
+  </nav>
 
 <script>
   const $ = id => document.getElementById(id);
   const DEFAULT_REPO = "joshuajavierlopez-ux/mi-estudio-shorts";
+  const STYLES = [
+    { key: "7", name: "Motor 7 · Explicativo SVG (Recomendado)", desc: "Animación vectorial 1080×1920, cámara dirigida, Director Visual anti-subtítulos, música y SFX." },
+    { key: "1", name: "Motor 1 · Caricatura 2D + Mundo 3D REAL", desc: "Motor Alejandro/Puente — Fluido 30 fps." },
+    { key: "2", name: "Motor 2 · Realista 3D Nativo (Blender 5.3)", desc: "Motor realista/ + subtítulos Karaoke." },
+    { key: "3", name: "Motor 3 · Caricatura 3D Viral IA", desc: "Estilo Pixar / Comedia — 28 escenas con cortes 0.5 s." },
+    { key: "4", name: "Motor 4 · Realista 3D Rápido IA", desc: "Look Zack D. Films — 28 escenas con cortes 0.5 s." },
+    { key: "5", name: "Motor 5 · Cómic / Anime Cinético IA", desc: "Alto impacto visual — 28 escenas con cortes 0.5 s." }
+  ];
+
+  let selectedStyle = "7";
+  let draftsCache = [];
+  let draftsSha = null;
+
+  function renderStyles() {
+    $("stylesList").innerHTML = STYLES.map(s => `
+      <div class="style-item ${s.key === selectedStyle ? 'selected' : ''}" onclick="selectStyle('${s.key}')">
+        <div class="style-title">${s.name}</div>
+        <div class="style-desc">${s.desc}</div>
+      </div>
+    `).join("");
+  }
+
+  function selectStyle(k) { selectedStyle = k; renderStyles(); }
+
+  function switchTab(name, btn) {
+    document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    $("tab-" + name).classList.add("active");
+    if (btn) btn.classList.add("active");
+    if (name === "drafts") loadDrafts();
+    if (name === "runs") loadRuns();
+  }
 
   function getCfg() {
     return {
@@ -91,14 +230,14 @@
   function saveCfg() {
     localStorage.setItem("shorts_repo", $("repo").value.trim() || DEFAULT_REPO);
     localStorage.setItem("shorts_token", $("token").value.trim());
-    $("cfgBox").open = false;
-    $("statusMsg").textContent = "✓ Conexión guardada en este dispositivo.";
+    $("cfgMsg").textContent = "✓ Conexión guardada. Cargando borradores y renders...";
+    loadDrafts();
     loadRuns();
   }
 
   async function gh(path, opts = {}) {
     const { repo, token } = getCfg();
-    if (!token) throw new Error("Falta tu token de GitHub en Configuración.");
+    if (!token) throw new Error("Configura tu token en la pestaña Ajustes.");
     const res = await fetch(`https://api.github.com/repos/${repo}${path}`, {
       ...opts,
       headers: {
@@ -112,23 +251,129 @@
     return res.status === 204 ? null : res.json();
   }
 
+  function b64EncodeUnicode(str) {
+    return btoa(unescape(encodeURIComponent(str)));
+  }
+  function b64DecodeUnicode(b64) {
+    return decodeURIComponent(escape(atob(b64.replace(/\n/g, ""))));
+  }
+
+  async function loadDrafts() {
+    if (!getCfg().token) { $("draftsList").textContent = "Configura tu token en Ajustes para sincronizar borradores."; return; }
+    try {
+      const f = await gh("/contents/studio_drafts.json");
+      draftsSha = f.sha;
+      draftsCache = JSON.parse(b64DecodeUnicode(f.content) || "[]");
+      paintDrafts();
+    } catch (e) {
+      if (String(e.message).includes("404")) {
+        draftsCache = []; draftsSha = null; paintDrafts();
+      } else {
+        $("draftsList").textContent = "Error cargando borradores: " + e.message;
+      }
+    }
+  }
+
+  function paintDrafts() {
+    if (!draftsCache.length) {
+      $("draftsList").innerHTML = "<div class='msg'>Aún no hay borradores. Guarda uno desde la pestaña Estudio.</div>";
+      return;
+    }
+    $("draftsList").innerHTML = draftsCache.map((d, idx) => {
+      const stObj = STYLES.find(s => s.key === String(d.style_key)) || { name: "Motor " + (d.style_key || "7") };
+      return `<div class="draft-card">
+        <div class="draft-head">
+          <div class="draft-title">${esc(d.title || "Sin título")}</div>
+          <button class="btn-mini" onclick="deleteDraft(${idx})">🗑️</button>
+        </div>
+        <div class="draft-meta">${esc(stObj.name)}</div>
+        <div class="draft-prompt">${esc((d.prompt || "").slice(0, 180))}</div>
+        <div class="row">
+          <button class="btn-mini" style="flex:1;background:var(--accent);color:#1D120D;border:0;" onclick="useDraft(${idx})">Abrir en Estudio</button>
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  function esc(s) { return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+  function useDraft(idx) {
+    const d = draftsCache[idx];
+    if (!d) return;
+    selectedStyle = String(d.style_key || "7");
+    renderStyles();
+    $("draftTitle").value = d.title || "";
+    $("prompt").value = d.prompt || "";
+    switchTab("studio", document.querySelector('.tab[data-t="studio"]'));
+    $("statusMsg").textContent = "✓ Borrador cargado. Listo para renderizar o editar.";
+  }
+
+  async function pushDrafts(msg) {
+    const body = {
+      message: msg,
+      content: b64EncodeUnicode(JSON.stringify(draftsCache, null, 2))
+    };
+    if (draftsSha) body.sha = draftsSha;
+    const res = await gh("/contents/studio_drafts.json", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    draftsSha = res.content.sha;
+  }
+
+  async function saveCurrentAsDraft() {
+    const prompt = $("prompt").value.trim();
+    if (!prompt) { $("statusMsg").textContent = "Escribe un prompt antes de guardar."; return; }
+    $("statusMsg").textContent = "Sincronizando borrador con GitHub...";
+    try {
+      await loadDrafts();
+      const now = new Date().toISOString();
+      draftsCache.unshift({
+        id: "mob_" + Math.random().toString(16).slice(2, 10),
+        title: $("draftTitle").value.trim() || prompt.slice(0, 42),
+        style_key: selectedStyle,
+        music_style: "auto",
+        prompt,
+        enhance_prompt: true,
+        status: "draft",
+        last_video: "",
+        last_error: "",
+        created_at: now,
+        updated_at: now
+      });
+      await pushDrafts("Nuevo borrador desde app móvil");
+      $("statusMsg").textContent = "✓ Borrador guardado y sincronizado con tu PC.";
+    } catch (e) {
+      $("statusMsg").textContent = "Error guardando borrador: " + e.message;
+    }
+  }
+
+  async function deleteDraft(idx) {
+    if (!confirm("¿Eliminar este borrador?")) return;
+    try {
+      draftsCache.splice(idx, 1);
+      await pushDrafts("Eliminar borrador desde app móvil");
+      paintDrafts();
+    } catch (e) {
+      alert("Error: " + e.message);
+    }
+  }
+
   async function sendRender() {
     const prompt = $("prompt").value.trim();
     if (!prompt) { $("statusMsg").textContent = "Escribe un prompt primero."; return; }
     const btn = $("sendBtn");
     btn.disabled = true;
-    $("statusMsg").textContent = "Enviando trabajo a GitHub Actions...";
+    $("statusMsg").textContent = "Enviando trabajo a GitHub Actions (30fps · 4 hilos)...";
     try {
       const jobId = "mob_" + Math.random().toString(16).slice(2, 10);
       await gh("/actions/workflows/render_short.yml/dispatches", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ref: "main",
-          inputs: { job_id: jobId, style: $("style").value, prompt }
-        })
+        body: JSON.stringify({ ref: "main", inputs: { job_id: jobId, style: selectedStyle, prompt } })
       });
-      $("statusMsg").textContent = `✓ Enviado (${jobId}). Tardará ~3-4 min en la nube.`;
+      $("statusMsg").textContent = `✓ Enviado (${jobId}). En ~3-4 min estará listo en la pestaña Renders.`;
       $("prompt").value = "";
       setTimeout(loadRuns, 3000);
     } catch (e) {
@@ -139,21 +384,20 @@
   }
 
   async function loadRuns() {
-    const { token } = getCfg();
-    if (!token) return;
+    if (!getCfg().token) return;
     try {
-      const data = await gh("/actions/workflows/render_short.yml/runs?per_page=6");
+      const data = await gh("/actions/workflows/render_short.yml/runs?per_page=8");
       const runs = data.workflow_runs || [];
       if (!runs.length) { $("runsList").textContent = "Aún no hay renders."; return; }
       $("runsList").innerHTML = runs.map(r => {
-        const st = r.status !== "completed" ? `<span class="badge prog">⏳ ${r.status}</span>`
-          : r.conclusion === "success" ? `<span class="badge ok">✓ Listo</span>`
-          : `<span class="badge fail">✕ ${r.conclusion}</span>`;
+        const st = r.status !== "completed" ? `<span class="badge b-prog">⏳ ${r.status}</span>`
+          : r.conclusion === "success" ? `<span class="badge b-ok">✓ Listo</span>`
+          : `<span class="badge b-fail">✕ ${r.conclusion}</span>`;
         const fecha = new Date(r.created_at).toLocaleString("es-MX", { hour12: true, month:"short", day:"numeric", hour:"2-digit", minute:"2-digit" });
-        return `<div class="run">
+        return `<div class="run-item">
           <div>
-            <div style="font-size:13px;font-weight:600;">Run #${r.run_number} ${st}</div>
-            <div style="font-size:11px;color:#9ca3af;">${fecha}</div>
+            <div style="font-size:13px;font-weight:700;">Run #${r.run_number} ${st}</div>
+            <div style="font-size:11px;color:var(--mut);">${fecha}</div>
           </div>
           <a class="dl" href="${r.html_url}" target="_blank" rel="noopener">Abrir / Bajar ↗</a>
         </div>`;
@@ -163,11 +407,11 @@
     }
   }
 
-  // Inicializar
+  renderStyles();
   const cfg = getCfg();
   $("repo").value = cfg.repo;
   $("token").value = cfg.token;
-  if (!cfg.token) $("cfgBox").open = true;
+  if (!cfg.token) switchTab("cfg", document.querySelector('.tab[data-t="cfg"]'));
   else loadRuns();
   setInterval(loadRuns, 20000);
 </script>
