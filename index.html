@@ -40,6 +40,10 @@
       border-radius: 10px; padding: 7px 11px; font-size: 12px; font-weight: 600; cursor: pointer;
     }
     .btn-mini:active { transform: scale(.96); }
+    .btn-danger {
+      background: rgba(248,113,113,.14); color: var(--err); border: 1px solid rgba(248,113,113,.35);
+      border-radius: 10px; padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
     .panel { display: none; }
     .panel.active { display: block; }
     .card {
@@ -78,7 +82,7 @@
     }
     .style-title { font-size: 13px; font-weight: 700; color: var(--txt); }
     .style-desc { font-size: 11px; color: var(--mut); margin-top: 2px; }
-    .draft-card {
+    .draft-card, .dev-card {
       background: #1B1816; border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px;
     }
     .draft-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
@@ -116,7 +120,7 @@
       <div class="dot"></div>
       <div>
         <h1>Estudio Shorts IA</h1>
-        <div class="sub">Nube · Sincronizado con tu PC</div>
+        <div class="sub" id="headerSub">Nube · Sincronizado con tu PC</div>
       </div>
     </div>
     <button class="btn-mini" onclick="location.href=location.pathname+'?v='+Date.now()">↻ Actualizar</button>
@@ -160,20 +164,40 @@
         <strong style="font-size:14px;">☁️ Renders en GitHub Actions</strong>
         <button class="btn-mini" onclick="loadRuns()">↻ Refrescar</button>
       </div>
-      <div id="runsList" class="msg">Configura tu token en Ajustes para ver tus renders.</div>
+      <div id="runsList" class="msg">Inicia sesión en Ajustes para ver tus renders.</div>
     </div>
   </section>
 
-  <!-- TAB 4: AJUSTES -->
+  <!-- TAB 4: AJUSTES Y DISPOSITIVOS -->
   <section id="tab-cfg" class="panel">
-    <div class="card">
-      <strong style="font-size:14px;display:block;margin-bottom:10px;">⚙️ Conexión con tu Estudio</strong>
-      <label>Repositorio privado (usuario/repo)</label>
-      <input id="repo" placeholder="joshuajavierlopez-ux/mi-estudio-shorts" />
-      <label>GitHub Token (se guarda solo en este celular)</label>
-      <input id="token" type="password" placeholder="ghp_..." />
-      <button class="btn-primary" onclick="saveCfg()">Guardar conexión</button>
-      <div id="cfgMsg" class="msg">Los pedidos hechos aquí se quedan en la nube para bajarlos en tu celular (no se descargan en tu PC).</div>
+    <div class="card" id="loginCard">
+      <strong style="font-size:14px;display:block;margin-bottom:10px;">🔐 Sesión en este dispositivo</strong>
+      <div id="sessionActiveBox" style="display:none;margin-bottom:12px;">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+          <span class="badge b-ok">✓ Sesión guardada permanentemente</span>
+          <span id="thisDevLabel" style="font-size:12px;color:var(--mut);"></span>
+        </div>
+        <button class="btn-danger" style="width:100%;" onclick="logoutThisDevice()">Cerrar sesión en este dispositivo</button>
+      </div>
+
+      <div id="loginFormBox">
+        <label>Nombre de este dispositivo</label>
+        <input id="devName" placeholder="Ej: iPhone de Joshua" />
+        <label>Repositorio privado (usuario/repo)</label>
+        <input id="repo" placeholder="joshuajavierlopez-ux/mi-estudio-shorts" />
+        <label>GitHub Token (se guarda solo en este dispositivo)</label>
+        <input id="token" type="password" placeholder="ghp_..." />
+        <button class="btn-primary" onclick="saveCfg()">Iniciar sesión y recordar dispositivo</button>
+      </div>
+      <div id="cfgMsg" class="msg">Tu sesión permanecerá abierta hasta que cierres sesión o elimines este dispositivo.</div>
+    </div>
+
+    <div class="card" id="devicesCard" style="display:none;">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+        <strong style="font-size:14px;">📱 Dispositivos conectados</strong>
+        <button class="btn-mini" onclick="loadDevices()">↻ Refrescar</button>
+      </div>
+      <div id="devicesList" class="msg">Cargando dispositivos...</div>
     </div>
   </section>
 
@@ -197,8 +221,41 @@
   ];
 
   let selectedStyle = "7";
-  let draftsCache = [];
-  let draftsSha = null;
+  let draftsCache = [], draftsSha = null;
+  let devicesCache = [], devicesSha = null;
+
+  if (navigator.storage && navigator.storage.persist) {
+    navigator.storage.persist().catch(() => {});
+  }
+
+  function detectDeviceName() {
+    const ua = navigator.userAgent || "";
+    if (/iPhone/i.test(ua)) return "iPhone";
+    if (/iPad/i.test(ua)) return "iPad";
+    if (/Android/i.test(ua)) return "Android";
+    if (/Windows/i.test(ua)) return "PC Windows";
+    if (/Mac/i.test(ua)) return "Mac";
+    return "Dispositivo móvil";
+  }
+
+  function getCfg() {
+    return {
+      repo: localStorage.getItem("shorts_repo") || DEFAULT_REPO,
+      token: localStorage.getItem("shorts_token") || "",
+      deviceId: localStorage.getItem("shorts_device_id") || "",
+      deviceName: localStorage.getItem("shorts_device_name") || detectDeviceName()
+    };
+  }
+
+  function updateSessionUI() {
+    const cfg = getCfg();
+    const logged = !!cfg.token;
+    $("sessionActiveBox").style.display = logged ? "block" : "none";
+    $("loginFormBox").style.display = logged ? "none" : "block";
+    $("devicesCard").style.display = logged ? "block" : "none";
+    $("thisDevLabel").textContent = cfg.deviceName;
+    $("headerSub").textContent = logged ? `Conectado · ${cfg.deviceName}` : "Sin sesión iniciada";
+  }
 
   function renderStyles() {
     $("stylesList").innerHTML = STYLES.map(s => `
@@ -218,26 +275,12 @@
     if (btn) btn.classList.add("active");
     if (name === "drafts") loadDrafts();
     if (name === "runs") loadRuns();
-  }
-
-  function getCfg() {
-    return {
-      repo: localStorage.getItem("shorts_repo") || DEFAULT_REPO,
-      token: localStorage.getItem("shorts_token") || ""
-    };
-  }
-
-  function saveCfg() {
-    localStorage.setItem("shorts_repo", $("repo").value.trim() || DEFAULT_REPO);
-    localStorage.setItem("shorts_token", $("token").value.trim());
-    $("cfgMsg").textContent = "✓ Conexión guardada. Cargando borradores y renders...";
-    loadDrafts();
-    loadRuns();
+    if (name === "cfg" && getCfg().token) loadDevices();
   }
 
   async function gh(path, opts = {}) {
     const { repo, token } = getCfg();
-    if (!token) throw new Error("Configura tu token en la pestaña Ajustes.");
+    if (!token) throw new Error("Inicia sesión en la pestaña Ajustes.");
     const res = await fetch(`https://api.github.com/repos/${repo}${path}`, {
       ...opts,
       headers: {
@@ -251,26 +294,180 @@
     return res.status === 204 ? null : res.json();
   }
 
-  function b64EncodeUnicode(str) {
-    return btoa(unescape(encodeURIComponent(str)));
-  }
-  function b64DecodeUnicode(b64) {
-    return decodeURIComponent(escape(atob(b64.replace(/\n/g, ""))));
+  function b64EncodeUnicode(str) { return btoa(unescape(encodeURIComponent(str))); }
+  function b64DecodeUnicode(b64) { return decodeURIComponent(escape(atob(b64.replace(/\n/g, "")))); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+  // === GESTIÓN DE DISPOSITIVOS ===
+  async function fetchDevicesRaw() {
+    try {
+      const f = await gh("/contents/studio_devices.json");
+      devicesSha = f.sha;
+      devicesCache = JSON.parse(b64DecodeUnicode(f.content) || "[]");
+    } catch (e) {
+      if (String(e.message).includes("404")) {
+        devicesSha = null;
+        devicesCache = [];
+      } else {
+        throw e;
+      }
+    }
   }
 
+  async function pushDevices(msg) {
+    const body = { message: msg, content: b64EncodeUnicode(JSON.stringify(devicesCache, null, 2)) };
+    if (devicesSha) body.sha = devicesSha;
+    const res = await gh("/contents/studio_devices.json", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    devicesSha = res.content.sha;
+  }
+
+  async function registerCurrentDevice() {
+    let cfg = getCfg();
+    let devId = cfg.deviceId;
+    if (!devId) {
+      devId = "dev_" + Math.random().toString(16).slice(2, 10) + Date.now().toString(36).slice(-4);
+      localStorage.setItem("shorts_device_id", devId);
+    }
+    await fetchDevicesRaw();
+    const now = new Date().toISOString();
+    const idx = devicesCache.findIndex(d => d.id === devId);
+    const info = {
+      id: devId,
+      name: cfg.deviceName,
+      platform: detectDeviceName(),
+      connected_at: idx >= 0 ? devicesCache[idx].connected_at : now,
+      last_seen: now
+    };
+    if (idx >= 0) devicesCache[idx] = info;
+    else devicesCache.unshift(info);
+    await pushDevices(`Registrar dispositivo: ${cfg.deviceName}`);
+  }
+
+  async function verifySessionOrAutoRegister() {
+    const cfg = getCfg();
+    if (!cfg.token) return;
+    try {
+      await fetchDevicesRaw();
+      if (!cfg.deviceId) {
+        // Migración automática para sesiones ya guardadas de v2
+        await registerCurrentDevice();
+        paintDevices();
+        return;
+      }
+      const exists = devicesCache.some(d => d.id === cfg.deviceId);
+      if (!exists) {
+        // Este dispositivo fue eliminado remotamente
+        localStorage.removeItem("shorts_token");
+        localStorage.removeItem("shorts_device_id");
+        updateSessionUI();
+        $("cfgMsg").textContent = "⚠️ Este dispositivo fue desconectado remotamente. Inicia sesión de nuevo si lo necesitas.";
+        switchTab("cfg", document.querySelector('.tab[data-t="cfg"]'));
+        return;
+      }
+      paintDevices();
+    } catch (e) {
+      console.warn("Verificación de dispositivo omitida:", e.message);
+    }
+  }
+
+  async function loadDevices() {
+    if (!getCfg().token) return;
+    try {
+      await fetchDevicesRaw();
+      paintDevices();
+    } catch (e) {
+      $("devicesList").textContent = "Error cargando dispositivos: " + e.message;
+    }
+  }
+
+  function paintDevices() {
+    const myId = getCfg().deviceId;
+    if (!devicesCache.length) {
+      $("devicesList").innerHTML = "<div class='msg'>No hay dispositivos registrados.</div>";
+      return;
+    }
+    $("devicesList").innerHTML = devicesCache.map(d => {
+      const isMe = d.id === myId;
+      const fecha = new Date(d.connected_at || d.last_seen).toLocaleString("es-MX", { hour12: true, month:"short", day:"numeric", hour:"2-digit", minute:"2-digit" });
+      return `<div class="dev-card">
+        <div class="draft-head">
+          <div>
+            <div class="draft-title">${esc(d.name)} ${isMe ? '<span class="badge b-ok">Este dispositivo</span>' : ''}</div>
+            <div class="sub" style="margin-top:3px;">${esc(d.platform || '')} · Conectado: ${fecha}</div>
+          </div>
+          <button class="btn-danger" onclick="removeDevice('${d.id}')">${isMe ? 'Salir' : 'Eliminar'}</button>
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  async function removeDevice(id) {
+    const isMe = id === getCfg().deviceId;
+    if (!confirm(isMe ? "¿Cerrar sesión en este dispositivo?" : "¿Eliminar este dispositivo? Su sesión se cerrará automáticamente.")) return;
+    try {
+      await fetchDevicesRaw();
+      devicesCache = devicesCache.filter(d => d.id !== id);
+      await pushDevices(`Desconectar dispositivo ${id}`);
+      if (isMe) {
+        localStorage.removeItem("shorts_token");
+        localStorage.removeItem("shorts_device_id");
+        updateSessionUI();
+        $("cfgMsg").textContent = "✓ Sesión cerrada en este dispositivo.";
+      } else {
+        paintDevices();
+      }
+    } catch (e) {
+      alert("Error: " + e.message);
+    }
+  }
+
+  async function logoutThisDevice() {
+    const myId = getCfg().deviceId;
+    if (myId) await removeDevice(myId);
+    else {
+      localStorage.removeItem("shorts_token");
+      updateSessionUI();
+    }
+  }
+
+  async function saveCfg() {
+    const repo = $("repo").value.trim() || DEFAULT_REPO;
+    const token = $("token").value.trim();
+    const devName = $("devName").value.trim() || detectDeviceName();
+    if (!token) { $("cfgMsg").textContent = "Pega tu token de GitHub primero."; return; }
+    localStorage.setItem("shorts_repo", repo);
+    localStorage.setItem("shorts_token", token);
+    localStorage.setItem("shorts_device_name", devName);
+    $("cfgMsg").textContent = "Conectando y registrando dispositivo...";
+    try {
+      await registerCurrentDevice();
+      updateSessionUI();
+      paintDevices();
+      $("cfgMsg").textContent = "✓ Sesión iniciada y guardada permanentemente.";
+      loadDrafts();
+      loadRuns();
+    } catch (e) {
+      localStorage.removeItem("shorts_token");
+      updateSessionUI();
+      $("cfgMsg").textContent = "Error al conectar (revisa tu token): " + e.message;
+    }
+  }
+
+  // === BORRADORES ===
   async function loadDrafts() {
-    if (!getCfg().token) { $("draftsList").textContent = "Configura tu token en Ajustes para sincronizar borradores."; return; }
+    if (!getCfg().token) { $("draftsList").textContent = "Inicia sesión en Ajustes para sincronizar borradores."; return; }
     try {
       const f = await gh("/contents/studio_drafts.json");
       draftsSha = f.sha;
       draftsCache = JSON.parse(b64DecodeUnicode(f.content) || "[]");
       paintDrafts();
     } catch (e) {
-      if (String(e.message).includes("404")) {
-        draftsCache = []; draftsSha = null; paintDrafts();
-      } else {
-        $("draftsList").textContent = "Error cargando borradores: " + e.message;
-      }
+      if (String(e.message).includes("404")) { draftsCache = []; draftsSha = null; paintDrafts(); }
+      else $("draftsList").textContent = "Error cargando borradores: " + e.message;
     }
   }
 
@@ -295,8 +492,6 @@
     }).join("");
   }
 
-  function esc(s) { return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
-
   function useDraft(idx) {
     const d = draftsCache[idx];
     if (!d) return;
@@ -305,14 +500,11 @@
     $("draftTitle").value = d.title || "";
     $("prompt").value = d.prompt || "";
     switchTab("studio", document.querySelector('.tab[data-t="studio"]'));
-    $("statusMsg").textContent = "✓ Borrador cargado. Listo para renderizar o editar.";
+    $("statusMsg").textContent = "✓ Borrador cargado.";
   }
 
   async function pushDrafts(msg) {
-    const body = {
-      message: msg,
-      content: b64EncodeUnicode(JSON.stringify(draftsCache, null, 2))
-    };
+    const body = { message: msg, content: b64EncodeUnicode(JSON.stringify(draftsCache, null, 2)) };
     if (draftsSha) body.sha = draftsSha;
     const res = await gh("/contents/studio_drafts.json", {
       method: "PUT",
@@ -355,11 +547,10 @@
       draftsCache.splice(idx, 1);
       await pushDrafts("Eliminar borrador desde app móvil");
       paintDrafts();
-    } catch (e) {
-      alert("Error: " + e.message);
-    }
+    } catch (e) { alert("Error: " + e.message); }
   }
 
+  // === RENDERS ===
   async function sendRender() {
     const prompt = $("prompt").value.trim();
     if (!prompt) { $("statusMsg").textContent = "Escribe un prompt primero."; return; }
@@ -407,12 +598,19 @@
     }
   }
 
+  // Inicialización
   renderStyles();
-  const cfg = getCfg();
-  $("repo").value = cfg.repo;
-  $("token").value = cfg.token;
-  if (!cfg.token) switchTab("cfg", document.querySelector('.tab[data-t="cfg"]'));
-  else loadRuns();
+  const initCfg = getCfg();
+  $("repo").value = initCfg.repo;
+  $("token").value = initCfg.token;
+  $("devName").value = initCfg.deviceName;
+  updateSessionUI();
+  if (!initCfg.token) {
+    switchTab("cfg", document.querySelector('.tab[data-t="cfg"]'));
+  } else {
+    verifySessionOrAutoRegister();
+    loadRuns();
+  }
   setInterval(loadRuns, 20000);
 </script>
 </body>
