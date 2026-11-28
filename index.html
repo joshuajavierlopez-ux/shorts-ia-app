@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Shorts IA" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>Estudio Shorts IA · Móvil</title>
+  <style>
+    :root { --bg:#0f1117; --card:#181c26; --line:#2a3142; --txt:#f3f4f6; --mut:#9ca3af; --acc:#6366f1; --ok:#10b981; --warn:#f59e0b; --err:#ef4444; }
+    * { box-sizing:border-box; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--txt); padding:16px 16px 40px; max-width:520px; margin-inline:auto; }
+    header { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+    h1 { font-size:19px; margin:0; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:14px; }
+    label { display:block; font-size:12px; color:var(--mut); margin-bottom:5px; }
+    input, select, textarea { width:100%; background:#0d1017; color:var(--txt); border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-size:15px; margin-bottom:10px; }
+    textarea { min-height:92px; resize:vertical; }
+    button { width:100%; border:0; border-radius:10px; padding:12px; font-size:15px; font-weight:600; cursor:pointer; color:#fff; background:var(--acc); }
+    button.sec { background:#262d3d; width:auto; padding:8px 12px; font-size:13px; }
+    button:disabled { opacity:.55; }
+    .row { display:flex; gap:8px; align-items:center; }
+    .run { border-top:1px solid var(--line); padding:10px 0; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .run:first-child { border-top:0; padding-top:2px; }
+    .badge { font-size:11px; padding:3px 8px; border-radius:999px; font-weight:600; }
+    .ok { background:rgba(16,185,129,.18); color:#34d399; }
+    .prog { background:rgba(245,158,11,.18); color:#fbbf24; }
+    .fail { background:rgba(239,68,68,.18); color:#f87171; }
+    .msg { font-size:13px; color:var(--mut); margin-top:8px; }
+    a.dl { color:#93c5fd; font-size:13px; text-decoration:none; font-weight:600; }
+    details summary { cursor:pointer; font-size:13px; color:var(--mut); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🎬 Shorts IA · Móvil</h1>
+    <button class="sec" onclick="location.href=location.pathname+'?v='+Date.now()">↻ Actualizar</button>
+  </header>
+
+  <div class="card">
+    <details id="cfgBox">
+      <summary>⚙️ Configuración de GitHub (se guarda solo en tu celular)</summary>
+      <div style="margin-top:10px;">
+        <label>Repositorio (usuario/repo)</label>
+        <input id="repo" placeholder="joshuajavierlopez-ux/mi-estudio-shorts" />
+        <label>GitHub Personal Access Token (repo + workflow)</label>
+        <input id="token" type="password" placeholder="ghp_..." />
+        <button class="sec" style="width:100%;" onclick="saveCfg()">Guardar conexión</button>
+      </div>
+    </details>
+  </div>
+
+  <div class="card">
+    <label>Motor de render</label>
+    <select id="style">
+      <option value="7" selected>Motor 7 · Explicativo SVG (Recomendado)</option>
+      <option value="1">Motor 1</option>
+      <option value="2">Motor 2</option>
+      <option value="3">Motor 3</option>
+      <option value="4">Motor 4</option>
+      <option value="5">Motor 5</option>
+      <option value="6">Motor 6</option>
+    </select>
+    <label>Idea / Prompt del Short</label>
+    <textarea id="prompt" placeholder="Ej: Por qué el cielo es azul explicado en 30 segundos..."></textarea>
+    <button id="sendBtn" onclick="sendRender()">🚀 Renderizar en la Nube</button>
+    <div id="statusMsg" class="msg"></div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+      <strong style="font-size:14px;">Últimos renders en GitHub</strong>
+      <button class="sec" onclick="loadRuns()">Refrescar</button>
+    </div>
+    <div id="runsList" class="msg">Configura tu token arriba para ver tus renders.</div>
+  </div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const DEFAULT_REPO = "joshuajavierlopez-ux/mi-estudio-shorts";
+
+  function getCfg() {
+    return {
+      repo: localStorage.getItem("shorts_repo") || DEFAULT_REPO,
+      token: localStorage.getItem("shorts_token") || ""
+    };
+  }
+
+  function saveCfg() {
+    localStorage.setItem("shorts_repo", $("repo").value.trim() || DEFAULT_REPO);
+    localStorage.setItem("shorts_token", $("token").value.trim());
+    $("cfgBox").open = false;
+    $("statusMsg").textContent = "✓ Conexión guardada en este dispositivo.";
+    loadRuns();
+  }
+
+  async function gh(path, opts = {}) {
+    const { repo, token } = getCfg();
+    if (!token) throw new Error("Falta tu token de GitHub en Configuración.");
+    const res = await fetch(`https://api.github.com/repos/${repo}${path}`, {
+      ...opts,
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        ...(opts.headers || {})
+      }
+    });
+    if (!res.ok) throw new Error(`GitHub HTTP ${res.status}`);
+    return res.status === 204 ? null : res.json();
+  }
+
+  async function sendRender() {
+    const prompt = $("prompt").value.trim();
+    if (!prompt) { $("statusMsg").textContent = "Escribe un prompt primero."; return; }
+    const btn = $("sendBtn");
+    btn.disabled = true;
+    $("statusMsg").textContent = "Enviando trabajo a GitHub Actions...";
+    try {
+      const jobId = "mob_" + Math.random().toString(16).slice(2, 10);
+      await gh("/actions/workflows/render_short.yml/dispatches", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ref: "main",
+          inputs: { job_id: jobId, style: $("style").value, prompt }
+        })
+      });
+      $("statusMsg").textContent = `✓ Enviado (${jobId}). Tardará ~3-4 min en la nube.`;
+      $("prompt").value = "";
+      setTimeout(loadRuns, 3000);
+    } catch (e) {
+      $("statusMsg").textContent = "Error: " + e.message;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function loadRuns() {
+    const { token } = getCfg();
+    if (!token) return;
+    try {
+      const data = await gh("/actions/workflows/render_short.yml/runs?per_page=6");
+      const runs = data.workflow_runs || [];
+      if (!runs.length) { $("runsList").textContent = "Aún no hay renders."; return; }
+      $("runsList").innerHTML = runs.map(r => {
+        const st = r.status !== "completed" ? `<span class="badge prog">⏳ ${r.status}</span>`
+          : r.conclusion === "success" ? `<span class="badge ok">✓ Listo</span>`
+          : `<span class="badge fail">✕ ${r.conclusion}</span>`;
+        const fecha = new Date(r.created_at).toLocaleString("es-MX", { hour12: true, month:"short", day:"numeric", hour:"2-digit", minute:"2-digit" });
+        return `<div class="run">
+          <div>
+            <div style="font-size:13px;font-weight:600;">Run #${r.run_number} ${st}</div>
+            <div style="font-size:11px;color:#9ca3af;">${fecha}</div>
+          </div>
+          <a class="dl" href="${r.html_url}" target="_blank" rel="noopener">Abrir / Bajar ↗</a>
+        </div>`;
+      }).join("");
+    } catch (e) {
+      $("runsList").textContent = "Error leyendo runs: " + e.message;
+    }
+  }
+
+  // Inicializar
+  const cfg = getCfg();
+  $("repo").value = cfg.repo;
+  $("token").value = cfg.token;
+  if (!cfg.token) $("cfgBox").open = true;
+  else loadRuns();
+  setInterval(loadRuns, 20000);
+</script>
+</body>
+</html>
